@@ -68,10 +68,21 @@ button:disabled { opacity: .5; cursor: wait; }
   function show(view) { $("v-signin").hidden = view !== "signin"; $("v-wait").hidden = view !== "wait"; }
   function say(t, isErr) { $("msg").textContent = t || ""; $("msg").className = "msg" + (isErr ? " err" : ""); }
 
-  // Errors from an expired/used magic link arrive in the URL hash.
-  var hash = new URLSearchParams(location.hash.slice(1));
-  var linkError = hash.get("error_description");
-  if (location.hash) history.replaceState(null, "", location.pathname);
+  // Read (but do NOT clear) the URL here: supabase-js reads #access_token
+  // asynchronously, so clearing it early would silently drop the session.
+  var hashP = new URLSearchParams(location.hash.slice(1));
+  var queryP = new URLSearchParams(location.search);
+  function param(k) { return hashP.get(k) || queryP.get(k); }
+  var linkError = param("error_description") || param("error");
+  var linkErrorCode = param("error_code");
+  var authCode = queryP.get("code");
+  function cleanUrl() { if (location.hash || location.search) history.replaceState(null, "", location.pathname); }
+
+  function friendlyLinkError() {
+    if (linkErrorCode === "otp_expired" || /expired|invalid/i.test(linkError || ""))
+      return "That sign-in link has expired or was already used. Request a new one below.";
+    return "Sign-in failed: " + linkError + ". Request a new link below.";
+  }
 
   async function signOut() { await sb.auth.signOut(); location.replace(location.pathname); }
 
@@ -109,11 +120,37 @@ button:disabled { opacity: .5; cursor: wait; }
   });
   $("signout").addEventListener("click", signOut);
 
-  sb.auth.getSession().then(function (r) {
-    var session = r.data && r.data.session;
-    if (session) enter(session);
-    else { show("signin"); if (linkError) say("That sign-in link has expired or was already used. Request a new one.", true); }
-  });
+  var decided = false;
+  var hadToken = location.hash.indexOf("access_token") !== -1;
+  async function decide(session) {
+    if (decided) return;
+    decided = true;
+    cleanUrl();
+    if (session) return enter(session);
+    show("signin");
+    if (linkError) say(friendlyLinkError(), true);
+    else if (hadToken) say("We couldn't complete sign-in from that link. Request a new one below.", true);
+    else say("");
+  }
+
+  if (linkError) {
+    // Error from Supabase's /verify redirect: show it, never a silent form.
+    decide(null);
+  } else if (authCode) {
+    // PKCE-style return (?code=...): exchange it for a session.
+    say("Signing you in…");
+    sb.auth.exchangeCodeForSession(authCode).then(function (r) {
+      if (r.error) { linkError = r.error.message; decided = false; return decide(null); }
+      decide(r.data.session);
+    });
+  } else {
+    // Implicit return (#access_token=...) or a stored session. INITIAL_SESSION
+    // fires once supabase-js has finished reading the URL and storage.
+    if (location.hash.indexOf("access_token") !== -1) say("Signing you in…");
+    sb.auth.onAuthStateChange(function (event, session) {
+      if (event === "INITIAL_SESSION") setTimeout(function () { decide(session); }, 0);
+    });
+  }
 })();
 </script>
 </body>
