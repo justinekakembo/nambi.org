@@ -1,2 +1,20 @@
 .mcp.json
 .claude/
+
+# Founding Preview: processed photos and generated SQL (contains descriptions).
+tools/ready-to-upload/
+
+# Never commit contributor photos or their descriptions, wherever they end up in the repo.
+# Bracket patterns keep these case-insensitive even on case-sensitive clones.
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[hH][eE][iI][cC]
+*.[hH][eE][iI][fF]
+*.[wW][eE][bB][pP]
+*.[gG][iI][fF]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[dD][nN][gG]
+[mM][aA][nN][iI][fF][eE][sS][tT]*.[cC][sS][vV]
+preview_images*.[sS][qQ][lL]
