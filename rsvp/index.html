@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://ifhkzdcofnetmuncaqtl.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>RSVP · In Our Image · Nambi</title>
+<meta property="og:title" content="In Our Image · RSVP">
+<meta property="og:description" content="A Nambi gathering in Kampala. Reserve your seat.">
+<link rel="stylesheet" href="rsvp.css">
+</head>
+<body>
+<main>
+  <p class="brand"><a href="/">Nambi</a></p>
+  <p class="eyebrow">RSVP · Kampala</p>
+  <h1 id="title">In Our Image</h1>
+
+  <dl class="details" id="details" aria-busy="true">
+    <dt>Date</dt><dd id="d-date">Loading…</dd>
+    <dt>Time</dt><dd id="d-time">Loading…</dd>
+    <dt>Venue</dt><dd id="d-venue">Loading…</dd>
+  </dl>
+
+  <p class="state" id="s-loading" role="status">Loading event details…</p>
+  <p class="state" id="s-error" hidden>We couldn't load the event. Check your connection and <a href="">try again</a>.</p>
+  <p class="big" id="s-closed" hidden>RSVPs open soon.</p>
+
+  <section id="s-form" hidden>
+    <p class="full" id="full-note" hidden>All seats are taken. Sign up below to join the waitlist for the event, and we'll email you if a seat opens.</p>
+    <form id="form" novalidate>
+      <div class="field">
+        <label for="f-name">First name</label>
+        <input id="f-name" name="first_name" type="text" autocomplete="given-name" maxlength="60" required>
+      </div>
+      <div class="field">
+        <label for="f-email">Email</label>
+        <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+      </div>
+      <div class="field">
+        <label for="f-wa">WhatsApp number <span class="opt">(optional)</span></label>
+        <input id="f-wa" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="+256 7XX XXX XXX">
+      </div>
+      <div class="field">
+        <label for="f-org">Campus or organisation <span class="opt">(optional)</span></label>
+        <input id="f-org" name="org" type="text" autocomplete="organization" maxlength="120">
+      </div>
+      <div class="hp" aria-hidden="true">
+        <label for="f-site">Leave this empty</label>
+        <input id="f-site" name="company_site" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <label class="check"><input id="f-18" type="checkbox" required> <span>I am 18 or older.</span></label>
+      <label class="check"><input id="f-wl" type="checkbox"> <span>Also add me to the Nambi waitlist.</span></label>
+      <p class="notice">We use your details only to manage seats and send event details. They are stored securely by Nambi, outside Uganda. We delete them one week after the event unless you also join the waitlist. Questions: <a href="mailto:hello@nambi.org">hello@nambi.org</a>.</p>
+      <button class="btn" id="submit" type="submit">Reserve my seat</button>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section id="s-done" hidden>
+    <p class="big" id="done-head"></p>
+    <p id="done-body"></p>
+  </section>
+
+  <footer>Nambi · <a href="mailto:hello@nambi.org">hello@nambi.org</a></footer>
+</main>
+<script src="rsvp.js"></script>
+</body>
+</html>

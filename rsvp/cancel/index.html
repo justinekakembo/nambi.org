@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://ifhkzdcofnetmuncaqtl.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Cancel RSVP · Nambi</title>
+<link rel="stylesheet" href="../rsvp.css">
+</head>
+<body>
+<main>
+  <p class="brand"><a href="/">Nambi</a></p>
+  <p class="eyebrow">In Our Image · RSVP</p>
+
+  <section id="c-ask" hidden>
+    <h1>Cancel your RSVP?</h1>
+    <p>This frees your place for someone else. You can sign up again later if seats are still open.</p>
+    <button class="btn" id="c-yes" type="button">Yes, cancel my seat</button>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="c-done" hidden>
+    <p class="big" id="c-head" tabindex="-1"></p>
+    <p id="c-body"></p>
+  </section>
+
+  <footer>Questions: <a href="mailto:hello@nambi.org">hello@nambi.org</a></footer>
+</main>
+<script src="cancel.js"></script>
+</body>
+</html>
