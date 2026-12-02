@@ -25,6 +25,10 @@ input[type=text], input[type=email], input[type=tel] { font: 16px var(--body); c
 input[aria-invalid=true] { border-color: var(--rose); }
 .check { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; cursor: pointer; }
 .check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); flex: none; }
+.choices { display: grid; gap: 12px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.choices .sub { padding-left: 34px; }
+.choices .is-full { color: var(--muted); cursor: default; }
+.choices .note { font-size: 14px; color: var(--muted); margin: 0; }
 .notice { font-size: 14px; color: var(--muted); margin: 0; padding-top: 4px; border-top: 1px solid var(--line); }
 .btn { font: 600 17px var(--body); border-radius: 999px; padding: 14px 22px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #1b0f08; width: 100%; }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }

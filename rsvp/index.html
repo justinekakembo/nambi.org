@@ -51,8 +51,14 @@
         <input id="f-site" name="company_site" type="text" tabindex="-1" autocomplete="off">
       </div>
       <label class="check"><input id="f-18" type="checkbox" required> <span>I am 18 or older.</span></label>
+      <div class="choices">
+        <label class="check" id="photo-open"><input id="f-photo" type="checkbox"> <span>I'd like to join the photo session (optional). Each woman photographed receives UGX 40,000 for her time, paid by mobile money on the day. Places are limited; we'll confirm your slot.</span></label>
+        <label class="check is-full" id="photo-full" hidden><input type="checkbox" disabled> <span>Photo session full: you can still attend the event.</span></label>
+        <label class="check sub" id="makeup-row" hidden><input id="f-makeup" type="checkbox"> <span>I'd like my makeup done before my photo session (optional).</span></label>
+        <p class="note">Ticking these helps us plan. You'll read and sign a consent form on the day before any photos are taken, and you can change your mind.</p>
+      </div>
       <label class="check"><input id="f-wl" type="checkbox"> <span>Also add me to the Nambi waitlist.</span></label>
-      <p class="notice">We use your details only to manage seats and send event details. They are stored securely by Nambi, outside Uganda. We delete them one week after the event unless you also join the waitlist. Questions: <a href="mailto:hello@nambi.org">hello@nambi.org</a>.</p>
+      <p class="notice">We use your details only to manage seats, plan the photo session and makeup, and send event details. They are stored securely by Nambi, outside Uganda. We delete them one week after the event unless you also join the waitlist. Questions: <a href="mailto:hello@nambi.org">hello@nambi.org</a>.</p>
       <button class="btn" id="submit" type="submit">Reserve my seat</button>
       <p class="msg" id="msg" role="status" aria-live="polite"></p>
     </form>
