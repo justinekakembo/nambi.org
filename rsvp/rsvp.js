@@ -26,11 +26,13 @@
   }
 
   var eventTitle = "In Our Image";
-  var photoFull = false;
+  var photoFull = false, makeupFull = false;
   // Makeup is for the photo session, so it only appears once the photo box is ticked.
   $("f-photo").addEventListener("change", function () {
-    $("makeup-row").hidden = !$("f-photo").checked;
-    if (!$("f-photo").checked) $("f-makeup").checked = false;
+    var on = $("f-photo").checked;
+    $("makeup-row").hidden = !on || makeupFull;
+    $("makeup-full").hidden = !on || !makeupFull;
+    if (!on || makeupFull) $("f-makeup").checked = false;
   });
   request(FN + "?event=" + EVENT, { method: "GET" }).then(function (res) {
     if (res.status !== 200) throw new Error("load");
@@ -45,6 +47,7 @@
     if (!ev.open) return only("s-closed");
     if (ev.full) { $("full-note").hidden = false; $("submit").textContent = "Join the event waitlist"; }
     if (ev.photo_full) { photoFull = true; $("photo-open").hidden = true; $("photo-full").hidden = false; }
+    if (ev.makeup_full) makeupFull = true;
     only("s-form");
   }).catch(function () {
     ["d-date", "d-time", "d-venue"].forEach(function (id) { $(id).textContent = "—"; });
@@ -91,7 +94,7 @@
         action: "submit", event: EVENT, first_name: name, email: email, whatsapp: wa, org: org,
         is_18_plus: true, join_waitlist: $("f-wl").checked, company_site: $("f-site").value,
         wants_photo: !photoFull && $("f-photo").checked,
-        wants_makeup: !photoFull && $("f-photo").checked && $("f-makeup").checked
+        wants_makeup: !photoFull && !makeupFull && $("f-photo").checked && $("f-makeup").checked
       })
     }).then(function (res) {
       var b = res.body || {};
@@ -99,7 +102,8 @@
       if (b.result === "ok") {
         var mailNote = b.email_sent ? "We've emailed your details to " + email + "."
           : "Our confirmation email didn't go through. If you don't hear from us, write to hello@nambi.org.";
-        if (b.photo_was_full) mailNote = "The photo session filled up just before you signed up, so you're down for the event only. " + mailNote;
+        if (b.makeup_was_full) mailNote = "Makeup sessions filled up just before you signed up, so you're down for the photo session without makeup. " + mailNote;
+        if (b.photo_was_full) mailNote ="The photo session filled up just before you signed up, so you're down for the event only. " + mailNote;
         if (b.status === "event_waitlist")
           return done("You're on the waitlist, " + name + ".", "Every seat is taken right now. We'll email you if one opens. " + mailNote);
         return done("You're in, " + name + ".", "Your seat at " + eventTitle + " is confirmed. " + mailNote);
