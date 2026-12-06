@@ -78,6 +78,22 @@ button:disabled { opacity: .5; cursor: wait; }
   var authCode = queryP.get("code");
   function cleanUrl() { if (location.hash || location.search) history.replaceState(null, "", location.pathname); }
 
+  // Deep links: nambi.org/?go=look. Only keys in this list are accepted and every one maps to
+  // a section of the protected page, so ?go= can never send anyone to another site.
+  // The key rides through the magic link in emailRedirectTo, with a 1-hour localStorage copy
+  // as a fallback (same browser) in case the email app opens the link without it.
+  var GO_DESTS = { look: true };
+  var GO_KEY = "nambi-go";
+  function validGo(v) { return v && Object.prototype.hasOwnProperty.call(GO_DESTS, v) ? v : null; }
+  function storedGo() {
+    try { var s = JSON.parse(localStorage.getItem(GO_KEY)); if (s && s.exp > Date.now()) return validGo(s.go); } catch (e) {}
+    return null;
+  }
+  function storeGo(g) {
+    try { if (g) localStorage.setItem(GO_KEY, JSON.stringify({ go: g, exp: Date.now() + 3600e3 })); else localStorage.removeItem(GO_KEY); } catch (e) {}
+  }
+  var go = validGo(queryP.get("go")) || storedGo();
+
   function friendlyLinkError() {
     if (linkErrorCode === "otp_expired" || /expired|invalid/i.test(linkError || ""))
       return "That sign-in link has expired or was already used. Request a new one below.";
@@ -91,6 +107,9 @@ button:disabled { opacity: .5; cursor: wait; }
     var res = await sb.storage.from(BUCKET).download(OBJECT);
     if (res.data) {
       var html = await res.data.text();
+      window.nambiSb = sb;   // let the protected page reuse this signed-in client
+      window.nambiGo = go;   // the protected page scrolls to this section once it has loaded
+      storeGo(null);
       // Replace this whole document with the protected page. Unlike innerHTML,
       // document.write executes the page's inline <script>s, keeps <head> styles,
       // and leaves the URL as nambi.org (so #anchors and "copy link" still work).
@@ -102,6 +121,7 @@ button:disabled { opacity: .5; cursor: wait; }
       return;
     }
     // Not approved (RLS hides the object) -> join waitlist. Duplicate = already on it.
+    storeGo(null);
     var ins = await sb.from("waitlist").insert({ email: session.user.email });
     if (ins.error && ins.error.code !== "23505") { say("Something went wrong. Please try again later.", true); }
     else say("");
@@ -113,7 +133,8 @@ button:disabled { opacity: .5; cursor: wait; }
     var email = $("email").value.trim();
     if (!email) return;
     $("send").disabled = true; say("Sending…");
-    var r = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: location.origin + "/" } });
+    storeGo(go);
+    var r = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: location.origin + "/" + (go ? "?go=" + go : "") } });
     $("send").disabled = false;
     if (r.error) say(r.error.status === 429 ? "Too many requests right now. Please try again in a little while." : "We couldn't send a link. Please check the address and try again.", true);
     else say("Check your email for a sign-in link.");
@@ -130,7 +151,7 @@ button:disabled { opacity: .5; cursor: wait; }
     show("signin");
     if (linkError) say(friendlyLinkError(), true);
     else if (hadToken) say("We couldn't complete sign-in from that link. Request a new one below.", true);
-    else say("");
+    else say(go === "look" ? "Sign in to open Get the look." : "");
   }
 
   if (linkError) {
