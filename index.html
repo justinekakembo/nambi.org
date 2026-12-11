@@ -58,7 +58,7 @@ button:disabled { opacity: .5; cursor: wait; }
   // Public (publishable/anon) key only. Access is enforced server-side by RLS.
   var SUPABASE_URL = "https://ifhkzdcofnetmuncaqtl.supabase.co";
   var SUPABASE_KEY = "sb_publishable_FBb70laky2ThV1RoipdBGg_UmPyqLaB";
-  var BUCKET = "nambi-private", OBJECT = "site.html";
+  var BUCKET = "nambi-private", OBJECT = "site.html", ADMIN_OBJECT = "admin.html";
 
   var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true }
@@ -82,7 +82,9 @@ button:disabled { opacity: .5; cursor: wait; }
   // a section of the protected page, so ?go= can never send anyone to another site.
   // The key rides through the magic link in emailRedirectTo, with a 1-hour localStorage copy
   // as a fallback (same browser) in case the email app opens the link without it.
-  var GO_DESTS = { look: true, contribute: true };   // both open the Contributor preview
+  // look and contribute open the Contributor preview; admin opens the admin tools (admins only,
+  // enforced by Storage RLS: anyone else gets the usual page).
+  var GO_DESTS = { look: true, contribute: true, admin: true };
   var GO_KEY = "nambi-go";
   function validGo(v) { return v && Object.prototype.hasOwnProperty.call(GO_DESTS, v) ? v : null; }
   function storedGo() {
@@ -104,11 +106,16 @@ button:disabled { opacity: .5; cursor: wait; }
 
   async function enter(session) {
     say("Opening Nambi…");
-    var res = await sb.storage.from(BUCKET).download(OBJECT);
+    var res = null;
+    if (go === "admin") {
+      res = await sb.storage.from(BUCKET).download(ADMIN_OBJECT);
+      if (!res.data) go = null;   // not an admin: open the usual page instead
+    }
+    if (!res || !res.data) res = await sb.storage.from(BUCKET).download(OBJECT);
     if (res.data) {
       var html = await res.data.text();
       window.nambiSb = sb;   // let the protected page reuse this signed-in client
-      window.nambiGo = go;   // the protected page scrolls to this section once it has loaded
+      window.nambiGo = go === "admin" ? null : go;   // the protected page scrolls to this section once it has loaded
       storeGo(null);
       // Replace this whole document with the protected page. Unlike innerHTML,
       // document.write executes the page's inline <script>s, keeps <head> styles,
@@ -151,7 +158,7 @@ button:disabled { opacity: .5; cursor: wait; }
     show("signin");
     if (linkError) say(friendlyLinkError(), true);
     else if (hadToken) say("We couldn't complete sign-in from that link. Request a new one below.", true);
-    else say(go ? "Sign in to open the contributor preview." : "");
+    else say(go === "admin" ? "Sign in to open the admin tools." : go ? "Sign in to open the contributor preview." : "");
   }
 
   if (linkError) {
