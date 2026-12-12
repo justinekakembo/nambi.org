@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://ifhkzdcofnetmuncaqtl.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Your photos · Nambi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="claim.css">
+</head>
+<body>
+<main>
+  <p class="brand"><a href="/">Nambi</a></p>
+  <p class="eyebrow">In Our Image · Photo day</p>
+  <h1 id="title">Your photos</h1>
+
+  <p class="banner" id="test-banner" hidden>Test mode: only the Nambi team can claim photos right now.</p>
+
+  <p class="state" id="s-loading" role="status">Checking your link…</p>
+
+  <!-- Link can't be used -->
+  <section id="s-problem" hidden>
+    <p class="big" id="problem-title"></p>
+    <p id="problem-text"></p>
+    <p id="problem-action" hidden><a class="btn linkbtn" href="/?go=my">Sign in to see my photos</a></p>
+  </section>
+
+  <!-- Greeting (shown above the steps) -->
+  <p class="lead" id="greeting" hidden></p>
+
+  <!-- Step 1: sign in -->
+  <section id="s-signin" hidden>
+    <h2>Step 1 of 2: sign in</h2>
+    <p class="note">We'll send you a 6-digit code. Signing in creates your private Nambi account.</p>
+    <div class="channels" id="channels" role="radiogroup" aria-label="Send my code by" hidden></div>
+    <form id="f-send" novalidate>
+      <div class="field">
+        <label for="addr" id="addr-label">Your email address</label>
+        <input id="addr" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+      </div>
+      <button class="btn" id="b-send" type="submit">Send my code</button>
+      <p class="msg" id="m-send" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <!-- Step 1b: type the code -->
+  <section id="s-code" hidden>
+    <h2>Step 1 of 2: type your code</h2>
+    <p>We sent a 6-digit code to <b id="code-to"></b>. It can take a minute to arrive; check your spam folder too.</p>
+    <form id="f-code" novalidate>
+      <div class="field">
+        <label for="code">Code</label>
+        <input id="code" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required>
+      </div>
+      <button class="btn" id="b-code" type="submit">Sign in</button>
+      <p class="msg" id="m-code" role="status" aria-live="polite"></p>
+    </form>
+    <p class="row"><button class="btn ghost small" id="b-resend" type="button" disabled>Send a new code</button>
+       <button class="btn ghost small" id="b-change" type="button">Use a different address</button></p>
+  </section>
+
+  <!-- Step 2: ticket check -->
+  <section id="s-ticket" hidden>
+    <h2>Step 2 of 2: your ticket number</h2>
+    <p>Type the number on your ticket: the half you kept on the photo day.</p>
+    <form id="f-ticket" novalidate>
+      <div class="field">
+        <label for="ticket">Ticket number</label>
+        <input id="ticket" class="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required>
+      </div>
+      <button class="btn" id="b-ticket" type="submit">Show my photos</button>
+      <p class="msg" id="m-ticket" role="status" aria-live="polite"></p>
+    </form>
+    <p class="note" id="help-rejected" hidden>Your last request for help wasn't approved. Reply to the message we sent you, and we'll sort it out.</p>
+    <p><button class="btn ghost" id="b-nohelp" type="button">I don't have my ticket</button></p>
+    <p class="note small">Signed in as <span id="who"></span>. <a href="#" id="signout">Not you? Sign out</a></p>
+  </section>
+
+  <!-- Lost ticket -->
+  <section id="s-help" hidden>
+    <h2>No ticket? We'll check another way</h2>
+    <p>Someone from the Nambi team will contact you on the phone number you wrote on your form at the photo day, to check it's really you.
+       We'll never ask for a password or a code.</p>
+    <button class="btn" id="b-help" type="button">Ask the Nambi team to check</button>
+    <p><button class="btn ghost" id="b-help-back" type="button">Back</button></p>
+    <p class="msg" id="m-help" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="s-pending" hidden>
+    <p class="big">We've asked the team to check.</p>
+    <p>We'll contact you on the phone number from your form. Once it's approved, your photos will be waiting for you here.</p>
+    <button class="btn ghost" id="b-recheck" type="button">Check again</button>
+    <p class="msg" id="m-pending" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="s-done" hidden>
+    <p class="big">They're yours.</p>
+    <p>Opening your photos…</p>
+    <p><a class="btn linkbtn" href="/?go=my">Open my photos</a></p>
+  </section>
+
+  <footer>Questions? Reply to the message we sent you.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"
+        integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug"
+        crossorigin="anonymous"></script>
+<script src="/js/signin-code.js"></script>
+<script src="claim.js"></script>
+</body>
+</html>

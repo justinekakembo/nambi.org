@@ -1,0 +1,220 @@
+// Nambi claim page: nambi.org/claim/#t=<token>
+// 1. check the link  2. sign in with a code on this same screen  3. ticket number  -> My Nambi
+// Public page: it holds no private content. Every rule is enforced by the `claim` Edge Function
+// and the database. The token travels in the #fragment, so it is never sent to the web server.
+(function () {
+  "use strict";
+  var SUPABASE_URL = "https://ifhkzdcofnetmuncaqtl.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_FBb70laky2ThV1RoipdBGg_UmPyqLaB";
+  var FN = SUPABASE_URL + "/functions/v1/claim";
+  var TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+  var STORE_KEY = "nambi-claim";
+  var KEEP_MS = 2 * 3600e3;   // keep the token for 2 hours in this browser (for the "tap the link in the email" path)
+  var RESEND_WAIT = 60;
+
+  var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true }
+  });
+  var SI = window.NambiSignIn;
+  var $ = function (id) { return document.getElementById(id); };
+  var SECTIONS = ["s-loading", "s-problem", "s-signin", "s-code", "s-ticket", "s-help", "s-pending", "s-done"];
+  function show(id) { SECTIONS.forEach(function (s) { $(s).hidden = s !== id; }); $("greeting").hidden = ["s-signin", "s-code", "s-ticket", "s-help"].indexOf(id) === -1 || !$("greeting").textContent; }
+  function say(id, t, err) { $(id).textContent = t || ""; $(id).className = "msg" + (err ? " err" : ""); }
+
+  // ---------- the token ----------
+  function readToken() {
+    var t = new URLSearchParams(location.hash.slice(1)).get("t");
+    if (t && TOKEN_RE.test(t)) {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify({ t: t, exp: Date.now() + KEEP_MS })); } catch (e) {}
+      history.replaceState(null, "", location.pathname);   // take it out of the address bar and history
+      return t;
+    }
+    try { var s = JSON.parse(localStorage.getItem(STORE_KEY)); if (s && s.exp > Date.now() && TOKEN_RE.test(s.t)) return s.t; } catch (e) {}
+    return null;
+  }
+  function forgetToken() { try { localStorage.removeItem(STORE_KEY); } catch (e) {} }
+
+  // ---------- server ----------
+  async function call(body, withAuth) {
+    var headers = { "Content-Type": "application/json", apikey: SUPABASE_KEY };
+    if (withAuth) {
+      var s = (await sb.auth.getSession()).data.session;
+      if (!s) return { result: "signed_out" };
+      headers.Authorization = "Bearer " + s.access_token;
+    }
+    try {
+      var r = await fetch(FN, { method: "POST", headers: headers, body: JSON.stringify(body) });
+      return await r.json();
+    } catch (e) { return { result: "network" }; }
+  }
+
+  var PROBLEMS = {
+    not_found: ["We couldn't find this link.", "Please open the full link from the message we sent you. If it still doesn't work, reply to that message."],
+    expired:   ["This link has expired.", "Reply to the message we sent you and we'll send a new one. Your photos are still safe."],
+    revoked:   ["This link has been replaced.", "Please use the newest link we sent you."],
+    used:      ["These photos have already been claimed.", "If that was you, sign in to see them."],
+    not_held:  ["This ticket isn't available any more.", "If you think this is a mistake, reply to the message we sent you."],
+    network:   ["We couldn't reach Nambi.", "Check your connection, then reload this page."],
+    error:     ["Something went wrong.", "Please reload this page in a minute."],
+    no_token:  ["Open the link from your message.", "This page needs the private link we sent you by WhatsApp or email."]
+  };
+  function problem(key) {
+    var p = PROBLEMS[key] || PROBLEMS.error;
+    $("problem-title").textContent = p[0]; $("problem-text").textContent = p[1];
+    $("problem-action").hidden = key !== "used";
+    if (key === "used" || key === "revoked" || key === "expired" || key === "not_held") forgetToken();
+    show("s-problem");
+  }
+
+  // ---------- start ----------
+  var token = readToken();
+  var info = null;          // result of "check"
+  var channel = "email", address = "";
+
+  async function start() {
+    if (!token) return problem("no_token");
+    info = await call({ action: "check", token: token }, false);
+    $("test-banner").hidden = !info.test_mode;
+    if (info.result !== "ok" && info.result !== "locked") return problem(info.result);
+    var n = info.photo_count || 0;
+    $("greeting").textContent = (info.first_name ? "Hi " + info.first_name + ", your " : "Your ") +
+      (n === 1 ? "photo" : n + " photos") + " from the photo day " + (n === 1 ? "is" : "are") + " ready.";
+    setupChannels(info.channels || ["email"]);
+    var s = (await sb.auth.getSession()).data.session;
+    if (s) return signedIn(s);
+    show("s-signin");
+  }
+
+  // ---------- step 1: code sign-in ----------
+  function setupChannels(list, chosen) {
+    var box = $("channels"); box.innerHTML = "";
+    list = list.filter(function (c) { return SI.CHANNELS[c]; });
+    if (!list.length) list = ["email"];
+    channel = list.indexOf(chosen) !== -1 ? chosen : list[0];
+    box.hidden = list.length < 2;
+    list.forEach(function (c) {
+      var b = document.createElement("button");
+      b.type = "button"; b.setAttribute("role", "radio"); b.textContent = SI.CHANNELS[c].label;
+      b.setAttribute("aria-checked", c === channel ? "true" : "false");
+      b.addEventListener("click", function () { setupChannels(list, c); $("addr").value = ""; say("m-send", ""); });
+      box.appendChild(b);
+    });
+    var c = SI.CHANNELS[channel];
+    $("addr-label").textContent = c.prompt; $("addr").type = c.inputType; $("addr").autocomplete = c.autocomplete;
+    $("addr").inputMode = c.field === "email" ? "email" : "tel"; $("addr").placeholder = c.placeholder;
+  }
+
+  var cooldown = null;
+  function startCooldown() {
+    var left = RESEND_WAIT; $("b-resend").disabled = true;
+    clearInterval(cooldown);
+    $("b-resend").textContent = "Send a new code (" + left + " s)";
+    cooldown = setInterval(function () {
+      left--;
+      if (left <= 0) { clearInterval(cooldown); $("b-resend").disabled = false; $("b-resend").textContent = "Send a new code"; }
+      else $("b-resend").textContent = "Send a new code (" + left + " s)";
+    }, 1000);
+  }
+
+  async function sendCode() {
+    var r = await SI.send(sb, channel, address, location.origin + "/claim/");
+    if (r.error) return SI.errorText(r.error, "send");
+    return null;
+  }
+
+  $("f-send").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var a = SI.clean(channel, $("addr").value);
+    if (!a) return say("m-send", channel === "email" ? "Please check your email address." : "Please check your number, with country code.", true);
+    address = a; $("b-send").disabled = true; say("m-send", "Sending…");
+    var err = await sendCode();
+    $("b-send").disabled = false;
+    if (err) return say("m-send", err, true);
+    say("m-send", "");
+    $("code-to").textContent = address; $("code").value = ""; say("m-code", "");
+    show("s-code"); startCooldown(); $("code").focus();
+  });
+
+  $("f-code").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var code = $("code").value.replace(/\D/g, "");
+    if (code.length < 6) return say("m-code", "Type the 6-digit code from the message.", true);
+    $("b-code").disabled = true; say("m-code", "Checking…");
+    var r = await SI.verify(sb, channel, address, code);
+    $("b-code").disabled = false;
+    if (r.error || !r.data || !r.data.session) return say("m-code", SI.errorText(r.error, "verify"), true);
+    say("m-code", "");
+    signedIn(r.data.session);
+  });
+  $("b-resend").addEventListener("click", async function () {
+    say("m-code", "Sending a new code…");
+    var err = await sendCode();
+    if (err) return say("m-code", err, true);
+    say("m-code", "New code sent."); startCooldown();
+  });
+  $("b-change").addEventListener("click", function () { clearInterval(cooldown); show("s-signin"); $("addr").focus(); });
+
+  // ---------- step 2: ticket ----------
+  function signedIn(session) {
+    var u = session.user || {};
+    $("who").textContent = u.email || u.phone || "you";
+    if (info && info.help === "pending") return show("s-pending");
+    $("help-rejected").hidden = !(info && info.help === "rejected");
+    if (info && info.result === "locked") lockedMessage(info.locked_until);
+    show("s-ticket"); $("ticket").focus();
+  }
+  function lockedMessage(until) {
+    var t = until ? new Date(until).toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" }) : "tomorrow";
+    say("m-ticket", "Too many wrong numbers, so this link is paused until " + t + ". You can also tap \"I don't have my ticket\".", true);
+    $("b-ticket").disabled = true;
+  }
+
+  $("f-ticket").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var t = $("ticket").value.replace(/\D/g, "");
+    if (!t) return say("m-ticket", "Type the number on your ticket.", true);
+    $("b-ticket").disabled = true; say("m-ticket", "Checking…");
+    var r = await call({ action: "redeem", token: token, ticket: t }, true);
+    $("b-ticket").disabled = false;
+    if (r.result === "ok") return done();
+    if (r.result === "wrong") return say("m-ticket", "That number doesn't match. " + r.attempts_left + " tr" + (r.attempts_left === 1 ? "y" : "ies") + " left.", true);
+    if (r.result === "locked") return lockedMessage(r.locked_until);
+    if (r.result === "test_mode") return say("m-ticket", "Claiming isn't open yet. We'll message you when it is.", true);
+    if (r.result === "signed_out") return show("s-signin");
+    problem(r.result);
+  });
+
+  $("b-nohelp").addEventListener("click", function () { say("m-help", ""); show("s-help"); });
+  $("b-help-back").addEventListener("click", function () { show("s-ticket"); });
+  $("b-help").addEventListener("click", async function () {
+    $("b-help").disabled = true; say("m-help", "Sending…");
+    var r = await call({ action: "request_help", token: token }, true);
+    $("b-help").disabled = false;
+    if (r.result === "ok") return show("s-pending");
+    if (r.result === "test_mode") return say("m-help", "Claiming isn't open yet. We'll message you when it is.", true);
+    if (r.result === "signed_out") return show("s-signin");
+    problem(r.result);
+  });
+  $("b-recheck").addEventListener("click", async function () {
+    say("m-pending", "Checking…");
+    var r = await call({ action: "check", token: token }, false);
+    if (r.result === "used") return done();   // approved: the ticket is now hers
+    if (r.help === "rejected") { info = r; say("m-pending", ""); $("help-rejected").hidden = false; return show("s-ticket"); }
+    say("m-pending", r.result === "ok" || r.result === "locked" ? "Not approved yet. We'll contact you soon." : "", false);
+    if (r.result !== "ok" && r.result !== "locked") problem(r.result);
+  });
+
+  function done() {
+    forgetToken();
+    show("s-done");
+    setTimeout(function () { location.href = "/?go=my"; }, 1500);
+  }
+
+  $("signout").addEventListener("click", async function (e) { e.preventDefault(); await sb.auth.signOut(); show("s-signin"); });
+
+  // Wait for supabase-js to finish reading a session from the URL (if she tapped the email link), then start.
+  var started = false;
+  sb.auth.onAuthStateChange(function (event) {
+    if (event === "INITIAL_SESSION" && !started) { started = true; setTimeout(start, 0); }
+  });
+})();

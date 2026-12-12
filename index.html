@@ -42,6 +42,16 @@ button:disabled { opacity: .5; cursor: wait; }
     </form>
   </section>
 
+  <section id="v-code" hidden>
+    <p>We sent a sign-in email to <b id="code-to"></b>. Type the 6-digit code from it, or tap the link in the email.</p>
+    <form id="code-form">
+      <label for="code">Code</label>
+      <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="6-digit code" required>
+      <button id="verify" type="submit">Sign in</button>
+    </form>
+    <button class="ghost" id="code-back" type="button">Use a different email</button>
+  </section>
+
   <section id="v-wait" hidden>
     <p class="big">Thank you, you're on the Nambi waitlist.</p>
     <button class="ghost" id="signout" type="button">Sign out</button>
@@ -53,19 +63,20 @@ button:disabled { opacity: .5; cursor: wait; }
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"
         integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug"
         crossorigin="anonymous"></script>
+<script src="/js/signin-code.js"></script>
 <script>
 (function () {
   // Public (publishable/anon) key only. Access is enforced server-side by RLS.
   var SUPABASE_URL = "https://ifhkzdcofnetmuncaqtl.supabase.co";
   var SUPABASE_KEY = "sb_publishable_FBb70laky2ThV1RoipdBGg_UmPyqLaB";
-  var BUCKET = "nambi-private", OBJECT = "site.html", ADMIN_OBJECT = "admin.html";
+  var BUCKET = "nambi-private", OBJECT = "site.html", ADMIN_OBJECT = "admin.html", MY_OBJECT = "my-nambi.html";
 
   var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true }
   });
 
   var $ = function (id) { return document.getElementById(id); };
-  function show(view) { $("v-signin").hidden = view !== "signin"; $("v-wait").hidden = view !== "wait"; }
+  function show(view) { $("v-signin").hidden = view !== "signin"; $("v-code").hidden = view !== "code"; $("v-wait").hidden = view !== "wait"; }
   function say(t, isErr) { $("msg").textContent = t || ""; $("msg").className = "msg" + (isErr ? " err" : ""); }
 
   // Read (but do NOT clear) the URL here: supabase-js reads #access_token
@@ -82,9 +93,10 @@ button:disabled { opacity: .5; cursor: wait; }
   // a section of the protected page, so ?go= can never send anyone to another site.
   // The key rides through the magic link in emailRedirectTo, with a 1-hour localStorage copy
   // as a fallback (same browser) in case the email app opens the link without it.
-  // look and contribute open the Contributor preview; admin opens the admin tools (admins only,
-  // enforced by Storage RLS: anyone else gets the usual page).
-  var GO_DESTS = { look: true, contribute: true, admin: true };
+  // look, contribute and preview open the Founding Preview (approved guests); my opens My Nambi
+  // (contributors); admin opens the admin tools (admins). Storage RLS decides who can open which
+  // page: anyone asking for a page they can't open gets the next one they can.
+  var GO_DESTS = { look: true, contribute: true, preview: true, my: true, admin: true };
   var GO_KEY = "nambi-go";
   function validGo(v) { return v && Object.prototype.hasOwnProperty.call(GO_DESTS, v) ? v : null; }
   function storedGo() {
@@ -106,16 +118,21 @@ button:disabled { opacity: .5; cursor: wait; }
 
   async function enter(session) {
     say("Opening Nambi…");
-    var res = null;
-    if (go === "admin") {
-      res = await sb.storage.from(BUCKET).download(ADMIN_OBJECT);
-      if (!res.data) go = null;   // not an admin: open the usual page instead
+    // Contributors go to My Nambi and never see the founder preview; approved guests go to the
+    // preview; admins can open either, plus the admin tools, with ?go=.
+    var order = go === "admin" ? [ADMIN_OBJECT, MY_OBJECT, OBJECT]
+      : (go === "look" || go === "contribute" || go === "preview") ? [OBJECT, MY_OBJECT]
+      : [MY_OBJECT, OBJECT];
+    var res = { data: null }, opened = null;
+    for (var i = 0; i < order.length && !res.data; i++) {
+      res = await sb.storage.from(BUCKET).download(order[i]);
+      if (res.data) opened = order[i];
     }
-    if (!res || !res.data) res = await sb.storage.from(BUCKET).download(OBJECT);
     if (res.data) {
       var html = await res.data.text();
       window.nambiSb = sb;   // let the protected page reuse this signed-in client
-      window.nambiGo = go === "admin" ? null : go;   // the protected page scrolls to this section once it has loaded
+      // The preview scrolls to this section once it has loaded (look / contribute only).
+      window.nambiGo = opened === OBJECT && (go === "look" || go === "contribute") ? go : null;
       storeGo(null);
       // Replace this whole document with the protected page. Unlike innerHTML,
       // document.write executes the page's inline <script>s, keeps <head> styles,
@@ -144,8 +161,24 @@ button:disabled { opacity: .5; cursor: wait; }
     var r = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: location.origin + "/" + (go ? "?go=" + go : "") } });
     $("send").disabled = false;
     if (r.error) say(r.error.status === 429 ? "Too many requests right now. Please try again in a little while." : "We couldn't send a link. Please check the address and try again.", true);
-    else say("Check your email for a sign-in link.");
+    else { say(""); sentTo = email; $("code-to").textContent = email; $("code").value = ""; show("code"); $("code").focus(); }
   });
+
+  // The sign-in email has both a code and a link. The code works in any browser, including
+  // WhatsApp's, because she types it on this same screen.
+  var sentTo = "";
+  $("code-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var code = $("code").value.replace(/\D/g, "");
+    if (code.length < 6) return say("Type the 6-digit code from the email.", true);
+    $("verify").disabled = true; say("Checking…");
+    var r = await window.NambiSignIn.verify(sb, "email", sentTo, code);
+    $("verify").disabled = false;
+    if (r.error || !r.data || !r.data.session) return say(window.NambiSignIn.errorText(r.error, "verify"), true);
+    decided = true;
+    enter(r.data.session);
+  });
+  $("code-back").addEventListener("click", function () { say(""); show("signin"); });
   $("signout").addEventListener("click", signOut);
 
   var decided = false;
@@ -158,7 +191,8 @@ button:disabled { opacity: .5; cursor: wait; }
     show("signin");
     if (linkError) say(friendlyLinkError(), true);
     else if (hadToken) say("We couldn't complete sign-in from that link. Request a new one below.", true);
-    else say(go === "admin" ? "Sign in to open the admin tools." : go ? "Sign in to open the contributor preview." : "");
+    else say(go === "admin" ? "Sign in to open the admin tools." : go === "my" ? "Sign in to see your photos."
+      : go ? "Sign in to open the contributor preview." : "");
   }
 
   if (linkError) {
