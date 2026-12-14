@@ -116,6 +116,18 @@ button:disabled { opacity: .5; cursor: wait; }
 
   async function signOut() { await sb.auth.signOut(); location.replace(location.pathname); }
 
+  // Always fetch the protected page fresh: the bucket's 1-hour cache header would otherwise show an
+  // old copy for up to an hour after an upload. Same access rule as before (a signed URL needs read access).
+  async function fetchFresh(path) {
+    try {
+      var su = await sb.storage.from(BUCKET).createSignedUrl(path, 60);
+      if (su.error || !su.data) return { data: null };
+      var r = await fetch(su.data.signedUrl + "&_=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) return { data: null };
+      return { data: await r.blob() };
+    } catch (e) { return { data: null }; }
+  }
+
   async function enter(session) {
     say("Opening Nambi…");
     // Contributors go to My Nambi and never see the founder preview; approved guests go to the
@@ -125,7 +137,7 @@ button:disabled { opacity: .5; cursor: wait; }
       : [MY_OBJECT, OBJECT];
     var res = { data: null }, opened = null;
     for (var i = 0; i < order.length && !res.data; i++) {
-      res = await sb.storage.from(BUCKET).download(order[i]);
+      res = await fetchFresh(order[i]);
       if (res.data) opened = order[i];
     }
     if (res.data) {
