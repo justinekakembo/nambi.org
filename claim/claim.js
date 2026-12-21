@@ -1,5 +1,5 @@
 // Nambi claim page: nambi.org/claim/#t=<token>
-// 1. check the link  2. sign in with a code on this same screen  3. ticket number  -> My Nambi
+// 1. check the link  2. sign in with a code on this same screen  3. last 4 digits of her phone number  -> My Nambi
 // Public page: it holds no private content. Every rule is enforced by the `claim` Edge Function
 // and the database. The token travels in the #fragment, so it is never sent to the web server.
 (function () {
@@ -165,19 +165,20 @@
   }
   function lockedMessage(until) {
     var t = until ? new Date(until).toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" }) : "tomorrow";
-    say("m-ticket", "Too many wrong numbers, so this link is paused until " + t + ". You can also tap \"I don't have my ticket\".", true);
+    say("m-ticket", "Too many wrong tries, so this link is paused until " + t + ". You can also tap \"I'm not sure of the number\".", true);
     $("b-ticket").disabled = true;
   }
 
   $("f-ticket").addEventListener("submit", async function (e) {
     e.preventDefault();
     var t = $("ticket").value.replace(/\D/g, "");
-    if (!t) return say("m-ticket", "Type the number on your ticket.", true);
+    if (t.length !== 4) return say("m-ticket", "Type the last four digits of your phone number.", true);
     $("b-ticket").disabled = true; say("m-ticket", "Checking…");
     var r = await call({ action: "redeem", token: token, ticket: t }, true);
     $("b-ticket").disabled = false;
     if (r.result === "ok") return done();
-    if (r.result === "wrong") return say("m-ticket", "That number doesn't match. " + r.attempts_left + " tr" + (r.attempts_left === 1 ? "y" : "ies") + " left.", true);
+    if (r.result === "no_phone") return say("m-ticket", "We don't have a phone number on file for these photos. Tap \"I'm not sure of the number\" and the team will check another way.", true);
+    if (r.result === "wrong") return say("m-ticket", "Those digits don't match. " + r.attempts_left + " tr" + (r.attempts_left === 1 ? "y" : "ies") + " left.", true);
     if (r.result === "locked") return lockedMessage(r.locked_until);
     if (r.result === "test_mode") return say("m-ticket", "Claiming isn't open yet. We'll message you when it is.", true);
     if (r.result === "signed_out") return show("s-signin");

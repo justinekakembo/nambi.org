@@ -65,24 +65,24 @@
 
   <!-- Step 2: ticket check -->
   <section id="s-ticket" hidden>
-    <h2>Step 2 of 2: your ticket number</h2>
-    <p>Type the number on your ticket: the half you kept on the photo day.</p>
+    <h2>Step 2 of 2: your phone number</h2>
+    <p>Type the last four digits of the phone number you gave us at the photo day.</p>
     <form id="f-ticket" novalidate>
       <div class="field">
-        <label for="ticket">Ticket number</label>
+        <label for="ticket">Last 4 digits of your phone number</label>
         <input id="ticket" class="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required>
       </div>
       <button class="btn" id="b-ticket" type="submit">Show my photos</button>
       <p class="msg" id="m-ticket" role="status" aria-live="polite"></p>
     </form>
     <p class="note" id="help-rejected" hidden>Your last request for help wasn't approved. Reply to the message we sent you, and we'll sort it out.</p>
-    <p><button class="btn ghost" id="b-nohelp" type="button">I don't have my ticket</button></p>
+    <p><button class="btn ghost" id="b-nohelp" type="button">I'm not sure of the number</button></p>
     <p class="note small">Signed in as <span id="who"></span>. <a href="#" id="signout">Not you? Sign out</a></p>
   </section>
 
   <!-- Lost ticket -->
   <section id="s-help" hidden>
-    <h2>No ticket? We'll check another way</h2>
+    <h2>Not sure? We'll check another way</h2>
     <p>Someone from the Nambi team will contact you on the phone number you wrote on your form at the photo day, to check it's really you.
        We'll never ask for a password or a code.</p>
     <button class="btn" id="b-help" type="button">Ask the Nambi team to check</button>
