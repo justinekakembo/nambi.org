@@ -56,14 +56,15 @@
     revoked:   ["This link has been replaced.", "Please use the newest link we sent you."],
     used:      ["These photos have already been claimed.", "If that was you, sign in to see them."],
     not_held:  ["This ticket isn't available any more.", "If you think this is a mistake, reply to the message we sent you."],
-    network:   ["We couldn't reach Nambi.", "Check your connection, then reload this page."],
-    error:     ["Something went wrong.", "Please reload this page in a minute."],
+    network:   ["We couldn't reach Nambi.", "Check your connection, then tap Try again."],
+    error:     ["Something went wrong.", "Please tap Try again. If it keeps happening, reply to the message we sent you."],
     no_token:  ["Open the link from your message.", "This page needs the private link we sent you by WhatsApp or email."]
   };
   function problem(key) {
     var p = PROBLEMS[key] || PROBLEMS.error;
     $("problem-title").textContent = p[0]; $("problem-text").textContent = p[1];
     $("problem-action").hidden = key !== "used";
+    $("problem-retry").hidden = key !== "network" && key !== "error";
     if (key === "used" || key === "revoked" || key === "expired" || key === "not_held") forgetToken();
     show("s-problem");
   }
@@ -72,6 +73,8 @@
   var token = readToken();
   var info = null;          // result of "check"
   var channel = "email", address = "";
+
+  $("b-problem-retry").addEventListener("click", function () { show("s-loading"); start(); });
 
   async function start() {
     if (!token) return problem("no_token");

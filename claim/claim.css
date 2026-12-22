@@ -28,7 +28,8 @@ input.code { font-size: 26px; letter-spacing: .3em; text-align: center; }
 .channels button[aria-checked=true] { background: var(--accent); color: #1b0f08; border-color: var(--accent); }
 .btn { display: inline-block; text-align: center; text-decoration: none; font: 600 17px var(--body); border-radius: 999px; padding: 14px 22px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #1b0f08; width: 100%; }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
-.btn.small { font-size: 15px; padding: 9px 16px; width: auto; }
+.btn.small { font-size: 15px; padding: 9px 16px; width: auto; min-height: 44px; }
+.channels button { min-height: 44px; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; }
 .msg { min-height: 1.5em; margin: 0; font-size: 15px; }
