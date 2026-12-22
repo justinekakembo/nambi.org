@@ -53,7 +53,8 @@ button:disabled { opacity: .5; cursor: wait; }
   </section>
 
   <section id="v-wait" hidden>
-    <p class="big">Thank you, you're on the Nambi waitlist.</p>
+    <p class="big">Thank you for your interest in Nambi.</p>
+    <p>We're opening to our contributors first, and we'll be in touch.</p>
     <button class="ghost" id="signout" type="button">Sign out</button>
   </section>
 
@@ -69,7 +70,7 @@ button:disabled { opacity: .5; cursor: wait; }
   // Public (publishable/anon) key only. Access is enforced server-side by RLS.
   var SUPABASE_URL = "https://ifhkzdcofnetmuncaqtl.supabase.co";
   var SUPABASE_KEY = "sb_publishable_FBb70laky2ThV1RoipdBGg_UmPyqLaB";
-  var BUCKET = "nambi-private", OBJECT = "site.html", ADMIN_OBJECT = "admin.html", MY_OBJECT = "my-nambi.html";
+  var BUCKET = "nambi-private", OBJECT = "site.html", ADMIN_OBJECT = "admin.html", MY_OBJECT = "my-nambi.html", WALL_OBJECT = "wall.html";
 
   var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true }
@@ -96,7 +97,7 @@ button:disabled { opacity: .5; cursor: wait; }
   // look, contribute and preview open the Founding Preview (approved guests); my opens My Nambi
   // (contributors); admin opens the admin tools (admins). Storage RLS decides who can open which
   // page: anyone asking for a page they can't open gets the next one they can.
-  var GO_DESTS = { look: true, contribute: true, preview: true, my: true, admin: true };
+  var GO_DESTS = { look: true, contribute: true, preview: true, my: true, admin: true, wall: true };
   var GO_KEY = "nambi-go";
   function validGo(v) { return v && Object.prototype.hasOwnProperty.call(GO_DESTS, v) ? v : null; }
   function storedGo() {
@@ -133,6 +134,7 @@ button:disabled { opacity: .5; cursor: wait; }
     // Contributors go to My Nambi and never see the founder preview; approved guests go to the
     // preview; admins can open either, plus the admin tools, with ?go=.
     var order = go === "admin" ? [ADMIN_OBJECT, MY_OBJECT, OBJECT]
+      : go === "wall" ? [WALL_OBJECT, MY_OBJECT, OBJECT]
       : (go === "look" || go === "contribute" || go === "preview") ? [OBJECT, MY_OBJECT]
       : [MY_OBJECT, OBJECT];
     var res = { data: null }, opened = null;
