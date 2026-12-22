@@ -35,4 +35,5 @@ input.code { font-size: 26px; letter-spacing: .3em; text-align: center; }
 .msg { min-height: 1.5em; margin: 0; font-size: 15px; }
 .msg.err { color: var(--rose); }
 [hidden] { display: none !important; }
-footer { margin-top: 40px; color: var(--muted); font-size: 14px; }
+footer { margin-top: 40px; color: var(--muted); font-size: 15px; }
+footer a { display: inline-block; padding: 12px 4px; }
