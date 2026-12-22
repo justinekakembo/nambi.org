@@ -19,7 +19,7 @@
   });
   var SI = window.NambiSignIn;
   var $ = function (id) { return document.getElementById(id); };
-  var SECTIONS = ["s-loading", "s-problem", "s-signin", "s-code", "s-ticket", "s-help", "s-pending", "s-done"];
+  var SECTIONS = ["s-loading", "s-problem", "s-signin", "s-code", "s-ticket", "s-help", "s-pending", "s-storage", "s-storage-delete", "s-deleted", "s-done"];
   function show(id) { SECTIONS.forEach(function (s) { $(s).hidden = s !== id; }); $("greeting").hidden = ["s-signin", "s-code", "s-ticket", "s-help"].indexOf(id) === -1 || !$("greeting").textContent; }
   function say(id, t, err) { $(id).textContent = t || ""; $(id).className = "msg" + (err ? " err" : ""); }
 
@@ -81,6 +81,9 @@
     info = await call({ action: "check", token: token }, false);
     $("test-banner").hidden = !info.test_mode;
     if (info.result !== "ok" && info.result !== "locked") return problem(info.result);
+    if (info.needs_storage) ["s-signin", "s-code", "s-ticket"].forEach(function (id) {
+      var h = $(id).querySelector("h2"); if (h) h.textContent = h.textContent.replace("of 2", "of 3");
+    });
     var n = info.photo_count || 0;
     $("greeting").textContent = (info.first_name ? "Hi " + info.first_name + ", your " : "Your ") +
       (n === 1 ? "photo" : n + " photos") + " from the photo day " + (n === 1 ? "is" : "are") + " ready.";
@@ -181,7 +184,7 @@
     $("b-ticket").disabled = true; say("m-ticket", "Checking…");
     var r = await call({ action: "redeem", token: token, ticket: t }, true);
     $("b-ticket").disabled = false;
-    if (r.result === "ok") return done();
+    if (r.result === "ok") return afterClaim();
     if (r.result === "no_phone") return say("m-ticket", "We don't have a phone number on file for these photos. Tap \"I'm not sure of the number\" and the team will check another way.", true);
     if (r.result === "wrong") return say("m-ticket", "Those digits don't match. " + r.attempts_left + " tr" + (r.attempts_left === 1 ? "y" : "ies") + " left.", true);
     if (r.result === "locked") return lockedMessage(r.locked_until);
@@ -208,6 +211,40 @@
     if (r.help === "rejected") { info = r; say("m-pending", ""); $("help-rejected").hidden = false; return show("s-ticket"); }
     say("m-pending", r.result === "ok" || r.result === "locked" ? "Not approved yet. We'll contact you soon." : "", false);
     if (r.result !== "ok" && r.result !== "locked") problem(r.result);
+  });
+
+  // After the phone check: women whose Form 1 "transfer outside Uganda" box wasn't ticked see one more step before their photos.
+  // The server also refuses to hand out photo links until the tick is saved, so skipping this page doesn't help.
+  async function afterClaim() {
+    var st = await call({ action: "storage_status" }, true);
+    if (st.result === "signed_out") return show("s-signin");
+    if (st.result !== "ok") return problem(st.result === "network" ? "network" : "error");   // never skip the step on a failure
+    if (!st.needed) return done();
+    forgetToken();
+    $("storage-statement").textContent = st.statement;
+    $("storage-box-label").textContent = st.checkbox;
+    $("storage-ok").checked = false; $("b-storage").disabled = true; say("m-storage", "");
+    show("s-storage");
+  }
+  $("storage-ok").addEventListener("change", function () { $("b-storage").disabled = !this.checked; });
+  $("b-storage").addEventListener("click", async function () {
+    if (!$("storage-ok").checked) return;
+    $("b-storage").disabled = true; say("m-storage", "Saving…");
+    var r = await call({ action: "storage_consent", confirm: true, via: "claim_page" }, true);
+    if (r.result === "ok" || r.result === "none_needed") return done();
+    $("b-storage").disabled = false;
+    if (r.result === "signed_out") return show("s-signin");
+    say("m-storage", r.result === "network" ? "We couldn't reach Nambi. Check your connection and tap Continue again." : "That didn't save. Please tap Continue again.", true);
+  });
+  $("b-storage-delete").addEventListener("click", function () { say("m-sdel", ""); show("s-storage-delete"); });
+  $("b-sdel-no").addEventListener("click", function () { show("s-storage"); });
+  $("b-sdel-yes").addEventListener("click", async function () {
+    $("b-sdel-yes").disabled = true; $("b-sdel-no").disabled = true; say("m-sdel", "Deleting…");
+    var r = await call({ action: "decline", confirm: true, delete_account: false }, true);
+    $("b-sdel-yes").disabled = false; $("b-sdel-no").disabled = false;
+    if (r.result === "ok") { forgetToken(); return show("s-deleted"); }
+    if (r.result === "signed_out") return show("s-signin");
+    say("m-sdel", r.result === "network" ? "We couldn't reach Nambi. Check your connection and try again." : "We couldn't delete your photos just now. Please try again, or reply to the message we sent you.", true);
   });
 
   function done() {

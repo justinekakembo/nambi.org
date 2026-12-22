@@ -81,6 +81,33 @@
     <p class="note small">Signed in as <span id="who"></span>. <a href="#" id="signout">Not you? Sign out</a></p>
   </section>
 
+
+  <!-- Step 3: only for women whose Form 1 "transfer outside Uganda" box wasn't ticked -->
+  <section id="s-storage" hidden>
+    <h2>Step 3 of 3: where your photos are kept</h2>
+    <p id="storage-statement"></p>
+    <div class="field">
+      <label class="checkrow" for="storage-ok"><input type="checkbox" id="storage-ok"><span id="storage-box-label"></span></label>
+    </div>
+    <p><button class="btn" id="b-storage" type="button" disabled>Continue</button></p>
+    <p class="note">If you'd rather not, you can delete your photos instead.</p>
+    <p><button class="btn ghost" id="b-storage-delete" type="button">No thanks, delete my photos</button></p>
+    <p class="msg" id="m-storage" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="s-storage-delete" hidden>
+    <p class="big">Delete your photos?</p>
+    <p>This deletes all your photos from Nambi now. It can't be undone.</p>
+    <p><button class="btn danger" id="b-sdel-yes" type="button">Yes, delete my photos</button></p>
+    <p><button class="btn ghost" id="b-sdel-no" type="button">No, go back</button></p>
+    <p class="msg" id="m-sdel" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="s-deleted" hidden>
+    <p class="big">Your photos have been deleted.</p>
+    <p>Thank you for coming to the photo day.</p>
+  </section>
+
   <!-- Lost ticket -->
   <section id="s-help" hidden>
     <h2>Not sure? We'll check another way</h2>

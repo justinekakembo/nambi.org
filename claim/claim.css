@@ -37,3 +37,6 @@ input.code { font-size: 26px; letter-spacing: .3em; text-align: center; }
 [hidden] { display: none !important; }
 footer { margin-top: 40px; color: var(--muted); font-size: 15px; }
 footer a { display: inline-block; padding: 12px 4px; }
+.checkrow { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; cursor: pointer; font-size: 17px; }
+.checkrow input { width: 24px; height: 24px; flex: none; margin-top: 2px; accent-color: var(--accent); }
+.btn.danger { background: transparent; color: var(--rose); border-color: #6a3240; }
