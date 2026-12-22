@@ -73,7 +73,9 @@ button:disabled { opacity: .5; cursor: wait; }
   var BUCKET = "nambi-private", OBJECT = "site.html", ADMIN_OBJECT = "admin.html", MY_OBJECT = "my-nambi.html", WALL_OBJECT = "wall.html";
 
   var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true }
+    auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true },
+    // Protected pages (My Nambi, Wall, admin) swap in window.nambiFetch to report server failures; plain fetch until then.
+    global: { fetch: function () { return (window.nambiFetch || window.fetch).apply(window, arguments); } }
   });
 
   var $ = function (id) { return document.getElementById(id); };

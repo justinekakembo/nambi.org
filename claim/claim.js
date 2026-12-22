@@ -13,7 +13,9 @@
   var RESEND_WAIT = 60;
 
   var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true }
+    auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true },
+    // the error reporter (report-errors.js) swaps in a fetch that reports server failures; plain fetch if it didn't load
+    global: { fetch: function () { return (window.nambiFetch || window.fetch).apply(window, arguments); } }
   });
   var SI = window.NambiSignIn;
   var $ = function (id) { return document.getElementById(id); };
