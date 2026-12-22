@@ -18,3 +18,7 @@ tools/ready-to-upload/
 *.[dD][nN][gG]
 [mM][aA][nN][iI][fF][eE][sS][tT]*.[cC][sS][vV]
 preview_images*.[sS][qQ][lL]
+
+# Private working folders that live next to the site but are not part of it.
+/Business mailbox/
+/Claude outputs/
