@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://ifhkzdcofnetmuncaqtl.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Your photos · Nambi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="confirm.css">
+</head>
+<body>
+<main>
+  <p class="brand"><a href="/">Nambi</a></p>
+  <p class="eyebrow">In Our Image · Photo day</p>
+
+  <p class="state" id="s-loading" role="status">One moment…</p>
+
+  <section id="s-choice" hidden>
+    <h1 id="greeting">Hi</h1>
+    <p class="big" id="choice-text"></p>
+    <p class="note" id="already" hidden>You've already told us yes, thank you. Pressing Confirm again changes nothing.</p>
+    <p><button class="btn" id="b-confirm" type="button">Confirm</button></p>
+    <p class="msg" id="m-confirm" role="status" aria-live="polite"></p>
+    <p class="note">Nothing happens until you press Confirm.</p>
+    <p><button class="btn ghost" id="b-switch" type="button"></button></p>
+  </section>
+
+  <section id="s-done-yes" hidden>
+    <h1>Thank you</h1>
+    <p class="big">We'll send you a private link to see and download your photos.</p>
+    <p>If you don't hear from us soon, reply to our email.</p>
+  </section>
+
+  <section id="s-done-no" hidden>
+    <h1>Your photos have been deleted</h1>
+    <p class="big">Thank you for coming to the photo day.</p>
+  </section>
+
+  <section id="s-problem" hidden>
+    <h1 id="problem-title"></h1>
+    <p id="problem-text"></p>
+    <p id="problem-retry" hidden><button class="btn" id="b-retry" type="button">Try again</button></p>
+  </section>
+
+  <footer>Need help? <a href="mailto:hello@nambi.org?subject=Help%20with%20Nambi%20-%20my%20photos&amp;body=Hi%20Nambi%2C%20I%20need%20help%20with%E2%80%A6">Email hello@nambi.org</a></footer>
+</main>
+<script src="confirm.js"></script>
+</body>
+</html>
