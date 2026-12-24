@@ -8,7 +8,7 @@
   // Web fonts load after the page is usable; system fonts show until then.
   var fl = document.createElement("link");
   fl.rel = "stylesheet";
-  fl.href = "https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,700&family=Figtree:wght@400;600&display=swap";
+  fl.href = "/fonts/fonts.css";
   document.head.appendChild(fl);
 
   var $ = function (id) { return document.getElementById(id); };
