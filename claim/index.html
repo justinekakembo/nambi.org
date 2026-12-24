@@ -77,6 +77,12 @@
       <p class="msg" id="m-ticket" role="status" aria-live="polite"></p>
     </form>
     <p class="note" id="help-rejected" hidden>Your last request for help wasn't approved. Reply to the message we sent you, and we'll sort it out.</p>
+    <div id="code-offer" hidden>
+      <p>Can't remember the number? We can send a code to the email address you gave us at the photo day instead.</p>
+      <p class="note">We'll send it to <b id="code-masked-1"></b>.</p>
+      <p><button class="btn" id="b-code-send-1" type="button">Send me a code</button></p>
+    </div>
+    <p class="note" id="code-nomail" hidden>We'll contact you on the phone number you gave us at the photo day.</p>
     <p><button class="btn ghost" id="b-nohelp" type="button">I'm not sure of the number</button></p>
     <p class="note small">Signed in as <span id="who"></span>. <a href="#" id="signout">Not you? Sign out</a></p>
   </section>
@@ -108,11 +114,31 @@
     <p>Thank you for coming to the photo day.</p>
   </section>
 
+  <!-- A code by email, sent to the address from her Form 1 -->
+  <section id="s-ecode" hidden>
+    <h2>Check your email</h2>
+    <p>We sent a 6-digit code to <b id="ecode-masked"></b>. It works for 15 minutes.</p>
+    <form id="f-ecode" novalidate>
+      <div class="field">
+        <label for="ecode">Code</label>
+        <input id="ecode" class="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="8" required>
+      </div>
+      <button class="btn" id="b-ecode" type="submit">Show my photos</button>
+      <p class="msg" id="m-ecode" role="status" aria-live="polite"></p>
+    </form>
+    <p class="row"><button class="btn ghost small" id="b-ecode-resend" type="button" disabled>Send a new code</button>
+       <button class="btn ghost small" id="b-ecode-back" type="button">Back</button></p>
+  </section>
+
   <!-- Lost ticket -->
   <section id="s-help" hidden>
     <h2>Not sure? We'll check another way</h2>
     <p>Someone from the Nambi team will contact you on the phone number you wrote on your form at the photo day, to check it's really you.
-       We'll never ask for a password or a code.</p>
+       We'll never ask for a password.</p>
+    <div id="help-code" hidden>
+      <p>Or, if you would rather not wait: we can send a code to the email address you gave us at the photo day, <b id="code-masked-2"></b>.</p>
+      <p><button class="btn ghost" id="b-code-send-2" type="button">Send me a code</button></p>
+    </div>
     <button class="btn" id="b-help" type="button">Ask the Nambi team to check</button>
     <p><button class="btn ghost" id="b-help-back" type="button">Back</button></p>
     <p class="msg" id="m-help" role="status" aria-live="polite"></p>

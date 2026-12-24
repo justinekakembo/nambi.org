@@ -19,7 +19,7 @@
   });
   var SI = window.NambiSignIn;
   var $ = function (id) { return document.getElementById(id); };
-  var SECTIONS = ["s-loading", "s-problem", "s-signin", "s-code", "s-ticket", "s-help", "s-pending", "s-storage", "s-storage-delete", "s-deleted", "s-done"];
+  var SECTIONS = ["s-loading", "s-problem", "s-signin", "s-code", "s-ticket", "s-help", "s-pending", "s-ecode", "s-storage", "s-storage-delete", "s-deleted", "s-done"];
   function show(id) { SECTIONS.forEach(function (s) { $(s).hidden = s !== id; }); $("greeting").hidden = ["s-signin", "s-code", "s-ticket", "s-help"].indexOf(id) === -1 || !$("greeting").textContent; }
   function say(id, t, err) { $(id).textContent = t || ""; $(id).className = "msg" + (err ? " err" : ""); }
 
@@ -168,7 +168,7 @@
     $("who").textContent = u.email || u.phone || "you";
     if (info && info.help === "pending") return show("s-pending");
     $("help-rejected").hidden = !(info && info.help === "rejected");
-    if (info && info.result === "locked") lockedMessage(info.locked_until);
+    if (info && info.result === "locked") { lockedMessage(info.locked_until); offerCode("ticket"); }
     show("s-ticket"); $("ticket").focus();
   }
   function lockedMessage(until) {
@@ -186,14 +186,14 @@
     $("b-ticket").disabled = false;
     if (r.result === "ok") return afterClaim();
     if (r.result === "no_phone") return say("m-ticket", "We don't have a phone number on file for these photos. Tap \"I'm not sure of the number\" and the team will check another way.", true);
-    if (r.result === "wrong") return say("m-ticket", "Those digits don't match. " + r.attempts_left + " tr" + (r.attempts_left === 1 ? "y" : "ies") + " left.", true);
-    if (r.result === "locked") return lockedMessage(r.locked_until);
+    if (r.result === "wrong") { say("m-ticket", "Those digits don't match. " + r.attempts_left + " tr" + (r.attempts_left === 1 ? "y" : "ies") + " left.", true); if (r.attempts_left === 1) offerCode("ticket"); return; }
+    if (r.result === "locked") { lockedMessage(r.locked_until); offerCode("ticket"); return; }
     if (r.result === "test_mode") return say("m-ticket", "Claiming isn't open yet. We'll message you when it is.", true);
     if (r.result === "signed_out") return show("s-signin");
     problem(r.result);
   });
 
-  $("b-nohelp").addEventListener("click", function () { say("m-help", ""); show("s-help"); });
+  $("b-nohelp").addEventListener("click", function () { say("m-help", ""); show("s-help"); offerCode("help"); });
   $("b-help-back").addEventListener("click", function () { show("s-ticket"); });
   $("b-help").addEventListener("click", async function () {
     $("b-help").disabled = true; say("m-help", "Sending…");
@@ -211,6 +211,76 @@
     if (r.help === "rejected") { info = r; say("m-pending", ""); $("help-rejected").hidden = false; return show("s-ticket"); }
     say("m-pending", r.result === "ok" || r.result === "locked" ? "Not approved yet. We'll contact you soon." : "", false);
     if (r.result !== "ok" && r.result !== "locked") problem(r.result);
+  });
+
+  // ---------- a code by email, sent to the address from her Form 1 (another way through the phone-digits check) ----------
+  // Offered after her 4th wrong try, when the digits are locked, and on the "I'm not sure of the number" screen. The server
+  // sends it to the Form 1 address only, shows us just a masked version, and limits it (15 minutes, 5 tries, 3 sends a day).
+  // Code tries never count towards the 5-wrong-digits lock.
+  var codeInfo = null, resendTimer = null;
+  async function offerCode(where) {
+    var r = await call({ action: "code_info", token: token }, true);
+    if (r.result !== "ok") return;                       // nothing to offer; the ordinary help request is still there
+    codeInfo = r;
+    if (where === "ticket") {
+      $("code-offer").hidden = true; $("code-nomail").hidden = true;
+      if (!r.has_email) { $("code-nomail").hidden = false; return; }
+      if (r.sends_left < 1) { $("code-nomail").textContent = "We've already sent 3 codes today. Please try again tomorrow, or tap \"I'm not sure of the number\" and we'll contact you on the phone number you gave us at the photo day."; $("code-nomail").hidden = false; return; }
+      $("code-masked-1").textContent = r.masked; $("code-offer").hidden = false;
+    } else {
+      $("help-code").hidden = !(r.has_email && r.sends_left > 0);
+      if (r.has_email) $("code-masked-2").textContent = r.masked;
+    }
+  }
+  async function sendCode(btn, msgId) {
+    btn.disabled = true; say(msgId, "Sending…");
+    var r = await call({ action: "code_send", token: token }, true);
+    if (r.result === "ok") {
+      say(msgId, "");
+      $("ecode-masked").textContent = r.masked; $("ecode").value = ""; say("m-ecode", "");
+      show("s-ecode"); $("ecode").focus();
+      startResendWait(r.sends_left);
+      return;
+    }
+    btn.disabled = false;
+    var m = {
+      too_many: "We've already sent 3 codes today. Please try again tomorrow, or ask the Nambi team to check.",
+      no_email: "We don't have an email address for you. Tap \"I'm not sure of the number\" and we'll contact you on the phone number you gave us at the photo day.",
+      send_failed: "We couldn't send the code just now. Please try again in a minute.",
+      test_mode: "Claiming isn't open yet. We'll message you when it is.",
+      network: "We couldn't reach Nambi. Check your connection and try again."
+    }[r.result];
+    if (r.result === "signed_out") return show("s-signin");
+    if (!m && (r.result === "used" || r.result === "revoked" || r.result === "expired" || r.result === "not_held" || r.result === "not_found")) return problem(r.result);
+    say(msgId, m || "Something went wrong. Please try again.", true);
+  }
+  function startResendWait(sendsLeft) {
+    var b = $("b-ecode-resend"), n = 60; clearInterval(resendTimer);
+    if (sendsLeft < 1) { b.disabled = true; b.textContent = "No more codes today"; return; }
+    b.disabled = true; b.textContent = "Send a new code (" + n + ")";
+    resendTimer = setInterval(function () {
+      n--; if (n <= 0) { clearInterval(resendTimer); b.disabled = false; b.textContent = "Send a new code"; } else b.textContent = "Send a new code (" + n + ")";
+    }, 1000);
+  }
+  $("b-code-send-1").addEventListener("click", function () { sendCode(this, "m-ticket"); });
+  $("b-code-send-2").addEventListener("click", function () { sendCode(this, "m-help"); });
+  $("b-ecode-resend").addEventListener("click", function () { sendCode(this, "m-ecode"); });
+  $("b-ecode-back").addEventListener("click", function () { clearInterval(resendTimer); show("s-ticket"); });
+  $("f-ecode").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var c = $("ecode").value.replace(/\D/g, "");
+    if (c.length !== 6) return say("m-ecode", "Type the 6-digit code from the email.", true);
+    $("b-ecode").disabled = true; say("m-ecode", "Checking…");
+    var r = await call({ action: "code_verify", token: token, code: c }, true);
+    $("b-ecode").disabled = false;
+    if (r.result === "ok") return afterClaim();
+    if (r.result === "wrong") return say("m-ecode", "That code didn't match. " + r.tries_left + " tr" + (r.tries_left === 1 ? "y" : "ies") + " left.", true);
+    if (r.result === "too_many_tries") return say("m-ecode", "Too many wrong codes. Tap Send a new code.", true);
+    if (r.result === "code_expired" || r.result === "no_code") return say("m-ecode", "That code has expired. Tap Send a new code.", true);
+    if (r.result === "invalid") return say("m-ecode", "Type the 6-digit code from the email.", true);
+    if (r.result === "test_mode") return say("m-ecode", "Claiming isn't open yet. We'll message you when it is.", true);
+    if (r.result === "signed_out") return show("s-signin");
+    problem(r.result);
   });
 
   // After the phone check: women whose Form 1 "transfer outside Uganda" box wasn't ticked see one more step before their photos.
