@@ -1,0 +1,22 @@
+:root { --ink:#f6eee6; --muted:#bfaea3; --bg:#170d10; --panel:#23151a; --line:#3d2830; --accent:#e8a94a;
+  --display:"Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif; --body:"Figtree", "Segoe UI", system-ui, -apple-system, sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 18px/1.6 var(--body); padding: 0 16px 56px; }
+main { max-width: 700px; margin: 0 auto; }
+.brand { font: italic 700 24px var(--display); margin: 22px 0 10px; }
+.brand a { color: var(--ink); text-decoration: none; }
+.updated { color: var(--muted); font-size: 15px; margin: 0 0 22px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1 { font: italic 700 clamp(30px, 8vw, 42px)/1.1 var(--display); margin: 4px 0 14px; text-align: center; }
+h2 { font: 700 20px/1.35 var(--body); letter-spacing: .03em; margin: 34px 0 10px; padding-top: 6px; }
+h3 { font: 700 17px/1.4 var(--body); color: var(--accent); margin: 22px 0 8px; }
+p { margin: 0 0 14px; }
+.center { text-align: center; }
+.big { font: italic 700 26px var(--display); margin: 4px 0 0; }
+ul { margin: 0 0 16px; padding-left: 22px; }
+li { margin: 0 0 10px; }
+ul.manual { list-style: none; padding-left: 0; }
+ul.manual li { padding-left: 2.2em; text-indent: -2.2em; }
+.block { padding-left: 22px; }

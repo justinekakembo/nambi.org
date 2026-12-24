@@ -26,7 +26,7 @@
     var r = await call({ action: "info", code: code });
     if (r.result === "network" || r.result === "error" || r.result === "slow_down") return problem("We couldn't reach Nambi.", "Check your connection, then tap Try again.", true);
     $("headline").textContent = r.valid && r.name ? r.name + " invited you to Nambi" : "You've been invited to Nambi";
-    event = r.event || null;
+    event = r.event || null; $("form_token").value = r.form_token || "";
     $("event-top").hidden = !event;
     show("s-form");
   }
@@ -40,9 +40,14 @@
     if (country.length < 2) return (msg.textContent = "Please type your country.");
     if (!$("adult").checked) return (msg.textContent = "Please tick \"I'm 18 or over\".");
     $("b-join").disabled = true; msg.className = "msg"; msg.textContent = "Joining…";
-    var r = await call({ action: "signup", code: code, first_name: first, email: email, country: country, is_18_plus: true, company_site: $("company_site").value });
+    var r = await call({ action: "signup", code: code, first_name: first, email: email, country: country, is_18_plus: true, company_site: $("company_site").value, form_token: $("form_token").value });
     $("b-join").disabled = false;
     if (r.result === "ok") { $("event-box").hidden = !event; show("s-done"); return; }
+    if (r.result === "try_again") {   // the hidden-field check wants a fresh stamp (page open too long, or sent too fast)
+      var f = await call({ action: "info", code: code });
+      $("form_token").value = (f && f.form_token) || "";
+      msg.className = "msg err"; msg.textContent = "Please press Join the waitlist again."; return;
+    }
     msg.className = "msg err";
     msg.textContent = r.result === "network" || r.result === "error" ? "We couldn't reach Nambi. Check your connection and tap Join the waitlist again."
       : r.result === "busy" || r.result === "slow_down" ? "A lot of people are joining right now. Please try again in a little while."

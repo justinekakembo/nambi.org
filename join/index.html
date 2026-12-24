@@ -34,6 +34,7 @@
         <label for="country">Country</label>
         <input id="country" type="text" autocomplete="country-name" maxlength="60" required>
       </div>
+      <input type="hidden" id="form_token" value="">
       <div class="field hp" aria-hidden="true">
         <label for="company_site">Leave this empty</label>
         <input id="company_site" type="text" tabindex="-1" autocomplete="off">
@@ -42,7 +43,7 @@
       <p><button class="btn" id="b-join" type="submit">Join the waitlist</button></p>
       <p class="msg" id="m-join" role="status" aria-live="polite"></p>
     </form>
-    <p class="note">We'll only use your details to tell you about Nambi. Joining the waitlist doesn't create an account.</p>
+    <p class="note">We'll only use your details to let you know when Nambi opens for you. <a href="/privacy/">Privacy Notice</a></p>
   </section>
 
   <section id="s-done" hidden>
