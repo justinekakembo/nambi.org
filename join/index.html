@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://ifhkzdcofnetmuncaqtl.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Join Nambi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="join.css">
+</head>
+<body>
+<main>
+  <p class="brand"><a href="/">Nambi</a></p>
+
+  <p class="state" id="s-loading" role="status">One moment…</p>
+
+  <section id="s-form" hidden>
+    <h1 id="headline">You've been invited to Nambi</h1>
+    <p class="lead">Nambi is a community celebrating Black women in our own image. 🤎 Join the waitlist and we'll tell you when the doors open.</p>
+    <form id="f-join" novalidate>
+      <div class="field">
+        <label for="first">First name</label>
+        <input id="first" type="text" autocomplete="given-name" maxlength="60" required>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+      </div>
+      <div class="field">
+        <label for="country">Country</label>
+        <input id="country" type="text" autocomplete="country-name" maxlength="60" required>
+      </div>
+      <div class="field hp" aria-hidden="true">
+        <label for="company_site">Leave this empty</label>
+        <input id="company_site" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <label class="checkrow" for="adult"><input type="checkbox" id="adult"><span>I'm 18 or over</span></label>
+      <p><button class="btn" id="b-join" type="submit">Join the waitlist</button></p>
+      <p class="msg" id="m-join" role="status" aria-live="polite"></p>
+    </form>
+    <p class="note">We'll only use your details to tell you about Nambi. Joining the waitlist doesn't create an account.</p>
+  </section>
+
+  <section id="s-done" hidden>
+    <h1>You're on the list</h1>
+    <p class="lead">Thank you. We'll be in touch. 🤎</p>
+    <p id="event-box" hidden><a class="btn" id="event-link" href="/rsvp/">Come to our next photo day</a></p>
+  </section>
+
+  <section id="s-problem" hidden>
+    <h1 id="problem-title"></h1>
+    <p id="problem-text"></p>
+    <p id="problem-retry" hidden><button class="btn" id="b-retry" type="button">Try again</button></p>
+  </section>
+
+  <p id="event-top" hidden class="note"><a href="/rsvp/">Come to our next photo day</a></p>
+
+  <footer>Questions? <a href="mailto:hello@nambi.org?subject=Joining%20Nambi">Email hello@nambi.org</a></footer>
+</main>
+<script src="join.js"></script>
+</body>
+</html>
