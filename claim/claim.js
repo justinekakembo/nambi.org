@@ -232,7 +232,7 @@
       if (r.has_email) $("code-masked-2").textContent = r.masked;
     }
   }
-  async function sendCode(btn, msgId) {
+  async function sendTicketCode(btn, msgId) {
     btn.disabled = true; say(msgId, "Sending…");
     var r = await call({ action: "code_send", token: token }, true);
     if (r.result === "ok") {
@@ -262,9 +262,9 @@
       n--; if (n <= 0) { clearInterval(resendTimer); b.disabled = false; b.textContent = "Send a new code"; } else b.textContent = "Send a new code (" + n + ")";
     }, 1000);
   }
-  $("b-code-send-1").addEventListener("click", function () { sendCode(this, "m-ticket"); });
-  $("b-code-send-2").addEventListener("click", function () { sendCode(this, "m-help"); });
-  $("b-ecode-resend").addEventListener("click", function () { sendCode(this, "m-ecode"); });
+  $("b-code-send-1").addEventListener("click", function () { sendTicketCode(this, "m-ticket"); });
+  $("b-code-send-2").addEventListener("click", function () { sendTicketCode(this, "m-help"); });
+  $("b-ecode-resend").addEventListener("click", function () { sendTicketCode(this, "m-ecode"); });
   $("b-ecode-back").addEventListener("click", function () { clearInterval(resendTimer); show("s-ticket"); });
   $("f-ecode").addEventListener("submit", async function (e) {
     e.preventDefault();
