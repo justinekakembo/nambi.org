@@ -68,7 +68,7 @@ button:disabled { opacity: .5; cursor: wait; }
   // Public (publishable/anon) key only. Access is enforced server-side by RLS.
   var SUPABASE_URL = "https://ifhkzdcofnetmuncaqtl.supabase.co";
   var SUPABASE_KEY = "sb_publishable_FBb70laky2ThV1RoipdBGg_UmPyqLaB";
-  var BUCKET = "nambi-private", OBJECT = "site.html", ADMIN_OBJECT = "admin.html", MY_OBJECT = "my-nambi.html", WALL_OBJECT = "wall.html";
+  var BUCKET = "nambi-private", OBJECT = "site.html", ADMIN_OBJECT = "admin.html", MY_OBJECT = "my-nambi.html", WALL_OBJECT = "wall.html", SCORE_OBJECT = "score.html";
 
   var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true },
@@ -97,7 +97,7 @@ button:disabled { opacity: .5; cursor: wait; }
   // look, contribute and preview open the Founding Preview (approved guests); my opens My Nambi
   // (contributors); admin opens the admin tools (admins). Storage RLS decides who can open which
   // page: anyone asking for a page they can't open gets the next one they can.
-  var GO_DESTS = { look: true, contribute: true, preview: true, my: true, admin: true, wall: true };
+  var GO_DESTS = { look: true, contribute: true, preview: true, my: true, admin: true, wall: true, score: true };
   var GO_KEY = "nambi-go";
   function validGo(v) { return v && Object.prototype.hasOwnProperty.call(GO_DESTS, v) ? v : null; }
   function storedGo() {
@@ -134,6 +134,7 @@ button:disabled { opacity: .5; cursor: wait; }
     // Contributors go to My Nambi and never see the founder preview; approved guests go to the
     // preview; admins can open either, plus the admin tools, with ?go=.
     var order = go === "admin" ? [ADMIN_OBJECT, MY_OBJECT, OBJECT]
+      : go === "score" ? [SCORE_OBJECT]
       : go === "wall" ? [WALL_OBJECT, MY_OBJECT, OBJECT]
       : (go === "look" || go === "contribute" || go === "preview") ? [OBJECT, MY_OBJECT]
       : [MY_OBJECT, OBJECT];
@@ -158,6 +159,8 @@ button:disabled { opacity: .5; cursor: wait; }
       if (so) so.addEventListener("click", function (e) { e.preventDefault(); signOut(); });
       return;
     }
+    // A scoring link (?go=score) that cannot open the scoring page: say so. It never adds anyone to the waitlist.
+    if (go === "score") { storeGo(null); say("This sign-in is not set up for scoring. Write to the person who invited you.", true); show("signin"); return; }
     // Not approved (RLS hides the object) -> join waitlist. Duplicate = already on it.
     storeGo(null);
     var ins = await sb.from("waitlist").insert({ email: session.user.email });
@@ -205,7 +208,7 @@ button:disabled { opacity: .5; cursor: wait; }
     show("signin");
     if (linkError) say(friendlyLinkError(), true);
     else if (hadToken) say("We couldn't complete sign-in from that link. Request a new one below.", true);
-    else say(go === "admin" ? "Sign in to open the admin tools." : go === "my" ? "Sign in to see your photos."
+    else say(go === "score" ? "Sign in to open the scoring page." : go === "admin" ? "Sign in to open the admin tools." : go === "my" ? "Sign in to see your photos."
       : go ? "Sign in to open the contributor preview." : "");
   }
 
