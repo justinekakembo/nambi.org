@@ -8,7 +8,7 @@
   var SECTIONS = ["s-loading", "s-form", "s-done", "s-problem"];
   function show(id) { SECTIONS.forEach(function (s) { $(s).hidden = s !== id; }); }
   var code = (new URLSearchParams(location.search).get("i") || "").toLowerCase();
-  if (!/^[a-f0-9]{12}$/.test(code)) code = "";
+  if (!/^[a-f0-9]{12}$/.test(code) && code !== "photoday") code = "";   // "photoday" is the shared link for photo day guests
   var event = null;
 
   async function call(body) {
