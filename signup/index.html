@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://ifhkzdcofnetmuncaqtl.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Create your account · Nambi</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/claim/claim.css">
+</head>
+<body>
+<main>
+  <p class="brand"><a href="/">Nambi</a></p>
+  <p class="eyebrow">Welcome</p>
+  <h1 id="title">Create your account</h1>
+
+  <p class="state" id="s-loading" role="status">Checking your link…</p>
+
+  <section id="s-problem" hidden>
+    <p class="big" id="problem-title"></p>
+    <p id="problem-text"></p>
+    <p id="problem-retry" hidden><button class="btn" id="b-problem-retry" type="button">Try again</button></p>
+  </section>
+
+  <!-- Step 1: the address the invitation was sent to -->
+  <section id="s-email" hidden>
+    <h2>Step 1 of 2: your email address</h2>
+    <p class="note">Type the email address this invitation was sent to. We'll then send you a 6-digit code.</p>
+    <form id="f-email" novalidate>
+      <div class="field">
+        <label for="addr">Your email address</label>
+        <input id="addr" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+      </div>
+      <button class="btn" id="b-send" type="submit">Send my code</button>
+      <p class="msg" id="m-send" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <!-- Step 2: the code -->
+  <section id="s-code" hidden>
+    <h2>Step 2 of 2: type your code</h2>
+    <p>We sent a 6-digit code to <b id="code-to"></b>. It can take a minute to arrive; check your spam folder too.</p>
+    <form id="f-code" novalidate>
+      <div class="field">
+        <label for="code">Code</label>
+        <input id="code" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required>
+      </div>
+      <button class="btn" id="b-code" type="submit">Create my account</button>
+      <p class="msg" id="m-code" role="status" aria-live="polite"></p>
+    </form>
+    <p class="row"><button class="btn ghost small" id="b-resend" type="button" disabled>Send a new code</button>
+       <button class="btn ghost small" id="b-change" type="button">Use a different address</button></p>
+  </section>
+
+  <section id="s-country" hidden>
+    <p class="big">Nambi is opening in your country soon.</p>
+    <p>We'll let you know. You stay on our list, and nothing has been shared or stored beyond your place on it.</p>
+    <p><a class="btn linkbtn" href="/">Back to Nambi</a></p>
+  </section>
+
+  <section id="s-done" hidden>
+    <p class="big">Welcome to Nambi.</p>
+    <p>Your account is ready. Opening My Nambi, where you'll take a few quick steps before you add photos…</p>
+    <p><a class="btn linkbtn" href="/?go=my">Open My Nambi</a></p>
+  </section>
+
+  <footer>Need help? <a href="mailto:hello@nambi.org?subject=Help%20with%20Nambi%20-%20creating%20my%20account&amp;body=Hi%20Nambi%2C%20I%20need%20help%20with%E2%80%A6">Email hello@nambi.org</a> &nbsp;·&nbsp; <a href="/help/">Questions and answers</a></footer>
+</main>
+<script src="/js/vendor/supabase-js-2.45.4.min.js"
+        integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug"
+        crossorigin="anonymous"></script>
+<script src="/js/signin-code.js"></script>
+<script src="/claim/report-errors.js"></script>
+<script src="signup.js"></script>
+</body>
+</html>
